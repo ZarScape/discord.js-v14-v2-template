@@ -1,64 +1,141 @@
+
 name: Auto Release
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'package.json'
-      - 'CHANGELOG.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
+    name: Check and Publish Release
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Get new version from package.json
+      - name: Get package version
         id: version
+        shell: bash
         run: |
+          set -euo pipefail
+
           VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION"
 
-      - name: Extract changelog content
-        id: changelog
+          if [[ -z "$VERSION" ]]; then
+            echo "ERROR: Package version is empty."
+            exit 1
+          fi
+
+          TAG="v${VERSION}"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          echo "Detected version: $VERSION"
+          echo "Release tag: $TAG"
+
+      - name: Check if release already exists
+        id: release_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
         run: |
-          # Get the latest version section from CHANGELOG.md
-          # Extract from latest version header to end of file
-          LATEST_SECTION=$(awk '/^## \[1\.[0-9]+\.[0-9]+\]/ {found=1; start=NR} found {print}' CHANGELOG.md)
-          echo "changelog<<EOF" >> $GITHUB_OUTPUT
-          echo "$LATEST_SECTION" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-          echo "Changelog extracted successfully"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists. Skipping publication."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG does not exist. Preparing publication."
+          fi
 
-      - name: Get commit message
-        id: commit
+      - name: Prepare release notes
+        id: notes
+        if: steps.release_check.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
         run: |
-          # Get the most recent commit message
-          COMMIT_MSG=$(git log -1 --pretty="%s")
-          echo "commit_message=$COMMIT_MSG" >> $GITHUB_OUTPUT
-          echo "Commit: $COMMIT_MSG"
+          set -euo pipefail
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+          if [[ ! -f CHANGELOG.md ]]; then
+            echo "ERROR: CHANGELOG.md not found."
+            exit 1
+          fi
+
+          CHANGELOG_FILE="$RUNNER_TEMP/changelog-section.md"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+
+          awk -v version="$VERSION" '
+            BEGIN {
+              header = "## [" version "]"
+            }
+
+            {
+              if (!found &&
+                  index($0, header) == 1 &&
+                  (length($0) == length(header) ||
+                   substr($0, length(header) + 1, 1) ~ /[[:space:]]/)) {
+                found = 1
+              }
+              else if (found && /^## \[/) {
+                exit
+              }
+
+              if (found) {
+                print
+              }
+            }
+
+            END {
+              if (!found) {
+                print "ERROR: No changelog section found for version " version > "/dev/stderr"
+                exit 1
+              }
+            }
+          ' CHANGELOG.md > "$CHANGELOG_FILE"
+
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+
+          {
+            printf '## Release Information\n\n'
+            printf '**Version:** `%s`\n' "$VERSION"
+            printf '**Commit:** %s\n\n' "$COMMIT_MSG"
+            printf '### Changelog\n\n'
+            cat "$CHANGELOG_FILE"
+          } > "$NOTES_FILE"
+
+          echo "path=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+
+          echo "Release notes prepared successfully."
+
+      - name: Publish GitHub Release
+        if: steps.release_check.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: Release v${{ steps.version.outputs.version }}
-          body: |
-            ## Release Information
-            
-            **Version:** ${{ steps.version.outputs.version }}
-            **Commit:** ${{ steps.commit.outputs.commit_message }}
-            
-            ### Changelog
-            
-            ${{ steps.changelog.outputs.changelog }}
-          
+          token: ${{ github.token }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Release ${{ steps.version.outputs.tag }}
+          body_path: ${{ steps.notes.outputs.path }}
           draft: false
           prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Release status
+        if: always()
+        run: |
+          echo "Release workflow completed."
+          echo "Version: ${{ steps.version.outputs.version }}"
+          echo "Release tag: ${{ steps.version.outputs.tag }}"
+          echo "Already existed: ${{ steps.release_check.outputs.exists }}"
