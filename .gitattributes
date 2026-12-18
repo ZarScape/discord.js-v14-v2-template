@@ -1,2 +1,19 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+
+# Node modules
+node_modules/* -text
+node_modules/**/* -text
+
+# JavaScript source maps
+*.js.map -text
+*.d.mts -text
+*.d.ts -text
+
+# Lock files
+package-lock.json -text

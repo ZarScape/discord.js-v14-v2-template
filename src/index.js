@@ -2,7 +2,6 @@ require('dotenv').config({ quiet: true });
 require('./console/watermark');
 
 const { Client, Partials, Collection } = require('discord.js');
-const { ClusterClient } = require('discord-hybrid-sharding');
 const { colorize } = require('./utils/consoleStyle');
 
 // Create Discord client
@@ -40,9 +39,6 @@ client.events = new Collection();
 client.slash = new Collection();
 client.aliases = new Collection();
 
-// Attach ClusterClient
-client.cluster = new ClusterClient(client);
-
 // Load handlers AFTER client is exported
 ["event", "slash", "message"].forEach(file => require(`./handlers/${file}`)(client));
 
@@ -57,10 +53,6 @@ client.login(process.env.TOKEN)
 // Global error handling
 client.on('error', (error) => {
     console.error("[CLIENT ERROR]", error);
-});
-
-client.on('shardError', (error) => {
-    console.error("[SHARD ERROR]", error);
 });
 
 process.on('uncaughtException', (err) => {

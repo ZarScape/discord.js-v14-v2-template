@@ -1,6 +1,7 @@
 {
   "name": "discord.js-v14-v2-template",
-  "version": "1.1.1",
+  "version": "1.1.2",
+  "main": "src/index.js",
   "description": "A Discord.js v14 template with v2 components",
   "license": "ISC",
   "keywords": [
@@ -14,16 +15,14 @@
     "zar",
     "discord-bot"
   ],
-  "main": "src/zar.js",
   "scripts": {
-    "start": "node src/zar.js"
+    "start": "node src/index.js"
   },
   "type": "commonjs",
   "author": "ZarScape",
   "homepage": "https://github.com/ZarScape/discord.js-v14-v2-template.git",
   "dependencies": {
-    "discord-hybrid-sharding": "^3.0.1",
-    "discord.js": "^14.26.2",
-    "dotenv": "^17.4.0"
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10"
   }
 }

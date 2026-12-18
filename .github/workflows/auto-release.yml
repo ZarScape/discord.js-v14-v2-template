@@ -1,0 +1,64 @@
+name: Auto Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - 'CHANGELOG.md'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get new version from package.json
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
+      - name: Extract changelog content
+        id: changelog
+        run: |
+          # Get the latest version section from CHANGELOG.md
+          # Extract from latest version header to end of file
+          LATEST_SECTION=$(awk '/^## \[1\.[0-9]+\.[0-9]+\]/ {found=1; start=NR} found {print}' CHANGELOG.md)
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          echo "$LATEST_SECTION" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+          echo "Changelog extracted successfully"
+
+      - name: Get commit message
+        id: commit
+        run: |
+          # Get the most recent commit message
+          COMMIT_MSG=$(git log -1 --pretty="%s")
+          echo "commit_message=$COMMIT_MSG" >> $GITHUB_OUTPUT
+          echo "Commit: $COMMIT_MSG"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Release v${{ steps.version.outputs.version }}
+          body: |
+            ## Release Information
+            
+            **Version:** ${{ steps.version.outputs.version }}
+            **Commit:** ${{ steps.commit.outputs.commit_message }}
+            
+            ### Changelog
+            
+            ${{ steps.changelog.outputs.changelog }}
+          
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

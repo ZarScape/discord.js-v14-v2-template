@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.1.2] - 2026-12-18
+
+### Changed
+- Bumped package version metadata to `1.1.2`.
+- Removed `discord-hybrid-sharding` dependency for single-process mode.
+- Removed `src/zar.js` sharding manager entry point.
+- Updated `src/index.js` to work without sharding (single-process bot).
+- Updated `package.json` `main` entry from `src/zar.js` to `src/index.js`.
+- Updated `package.json` start script from `node src/zar.js` to `node src/index.js`.
+- Updated `LICENSE`
+
+### Removed
+- Removed `discord-hybrid-sharding` package dependency.
+- Removed `src/zar.js` sharding manager file.
+- Removed `ClusterClient` code from `src/index.js`.
+
+### Notes
+- The bot now runs as a **single-process** Discord.js v14 bot.
+- All V2 Components features remain fully functional.
+- All 11 slash commands and message commands work as before.
+
 ## [1.1.1] - 2026-04-04
 
 ### Changed

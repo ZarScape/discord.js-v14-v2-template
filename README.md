@@ -56,25 +56,25 @@ If you notice any inconsistencies or have suggestions for improvement, please re
 📦discord.js v14 with v2 components template
 ┣ 📂assets                  # Project assets (e.g., images)
 ┣ 📂data                    # Optional data storage for bot usage
-┣ 📂src
-┃ ┣ 📂config
+┣ 📂src                     # Source code
+┃ ┣ 📂config                # Configuration files
 ┃ ┃ ┗ 📜config.json         # Bot configuration (color, emojis, etc.)
-┃ ┣ 📂console
+┃ ┣ 📂console               # Console utilities
 ┃ ┃ ┗ 📜watermark.js        # Optional console watermark
 ┃ ┣ 📂events                # Event handlers
-┃ ┃ ┣ 📂client
+┃ ┃ ┣ 📂client              # Core client events
 ┃ ┃ ┃ ┣ 📜interactionCreate.js   # Interaction event handler
 ┃ ┃ ┃ ┣ 📜messageCreate.js     # Message command handler
 ┃ ┃ ┃ ┗ 📜ready.js               # Ready event handler
 ┃ ┃ ┗ 📂Other               # Other custom events
-┃ ┣ 📂handlers              # Handlers for events and commands
+┃ ┣ 📂handlers              # Command/event loaders
 ┃ ┃ ┣ 📜event.js               # Event loader
 ┃ ┃ ┣ 📜message.js             # Message command loader
 ┃ ┃ ┗ 📜slash.js               # Slash command loader
-┃ ┣ 📂messageCommands       # Message command files organized by category
+┃ ┣ 📂messageCommands       # Message command files
 ┃ ┃ ┗ 📂Info
 ┃ ┃   ┗ 📜ping.js
-┃ ┣ 📂slashCommands         # Slash command files organized by category
+┃ ┣ 📂slashCommands         # Slash command files
 ┃ ┃ ┣ 📂Info
 ┃ ┃ ┃ ┗ 📜ping.js
 ┃ ┃ ┗ 📂V2 Components
@@ -88,13 +88,16 @@ If you notice any inconsistencies or have suggestions for improvement, please re
 ┃ ┃   ┣ 📜separator.js
 ┃ ┃   ┣ 📜text-display.js
 ┃ ┃   ┗ 📜v2-components.js
-┃ ┣ 📂temp                 # Temporary files (e.g., generated data)
+┃ ┣ 📂temp                 # Temporary files
 ┃ ┣ 📂utils                # Utility functions
 ┃ ┃   ┗ 📜consoleStyle.js  # Console styling helper
-┃ ┣ 📜index.js
-┃ ┗ 📜zar.js
-┣ 📜.env.example            # Environment variables (TOKEN, CLIENTID)
-┗ 📜package.json
+┃ ┗ 📜index.js             # Main entry point
+┣ 📂.github                 # GitHub configurations
+┃ ┗ 📂workflows
+┃   ┗ 📜auto-release.yml    # Auto-release GitHub Actions workflow
+┣ 📜.env.example            # Environment variables template
+┣ 📜package.json
+┗ 📜package-lock.json
 ```
 
 ---
@@ -117,7 +120,7 @@ If you notice any inconsistencies or have suggestions for improvement, please re
 - Automatic message command loading from `src/messageCommands`.
 - Dummy JSON generation for testing file components.
 - Modular slash commands, message commands, and events for easy scalability.
-- **Sharding support** for large bots to distribute load across multiple processes.
+- **Single-process mode** for lightweight operation (no sharding).
 - Console logs all loaded commands and events in a single box for clarity.
 
 ---
@@ -154,9 +157,15 @@ Start the bot with:
 
 ```bash
 npm start
+# or
+node src/index.js
+# or
+node .
 ```
 
 You should see a consolidated console log with **all commands and events loaded**.
+
+**Note:** This bot runs in **single-process mode**. For high-load scenarios, consider implementing your own sharding solution.
 
 ---
 
@@ -238,6 +247,19 @@ All of these components are included in separate commands as examples.
 * Message commands can be triggered using `prefix`, `botName`, or bot mention.
 * Ensure `prefix` and `botName` are set in `src/config/config.json` for message command routing.
 * All console output for commands/events is consolidated in one box for readability.
+* **Single-process mode** - No sharding dependencies (removed `discord-hybrid-sharding`).
+* **Auto-release workflow** - GitHub Actions automatically creates releases when version is updated.
+
+---
+
+## 🔄 Auto-Release Workflow
+
+This project includes an automated release workflow that:
+- Triggers on version updates in `package.json` and `CHANGELOG.md`
+- Automatically creates GitHub Releases with proper tags (`v1.1.2`)
+- Includes full changelog content in release notes
+
+**No manual release creation needed!** Just bump the version and push.
 
 ---
 
@@ -250,7 +272,9 @@ ISC License – free to use and modify for personal or commercial projects.
 ## Runtime Notes
 
 * Console styling now uses Node's native `util.styleText`
-* The startup logging helper lives in `src/utils/consoleStyle.js`.
+* The startup logging helper lives in `src/utils/consoleStyle.js`
+* Bot runs in **single-process mode** (no sharding dependencies)
+* GitHub Actions auto-release workflow handles versioned releases automatically
 
 ---
 
